@@ -6,7 +6,7 @@
 Catch broken chapters, unreadable subtitles and metadata mistakes *before*
 you publish — offline, free, no account, no API key.
 
-[中文说明](README.zh-CN.md) · [Compliance notes](docs/COMPLIANCE.md) · MIT licensed
+[▶ Try it in your browser](https://qunzengtools.github.io/upload-preflight/) (demo UI in Chinese, runs locally) · [中文说明](README.zh-CN.md) · [Compliance notes](docs/COMPLIANCE.md) · MIT licensed
 
 ## Why this exists
 

@@ -6,7 +6,7 @@
 在发布前发现失效的章节、读不完的字幕和元数据错误——完全离线、免费、
 无需账号、无需 API Key。
 
-[English](README.md) · [合规说明](docs/COMPLIANCE.md) · MIT 许可证
+[▶ 在线试用](https://qunzengtools.github.io/upload-preflight/)（浏览器本地运行，无需安装） · [English](README.md) · [合规说明](docs/COMPLIANCE.md) · MIT 许可证
 
 ## 为什么做这个工具
 
