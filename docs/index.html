@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>upload-preflight · YouTube 发布前检查在线试用</title>
+<meta name="description" content="不用安装，粘贴标题和章节，立刻检查 YouTube 章节为什么不显示，并一键复制修复版。全部在浏览器本地计算。">
+<style>
+:root{color-scheme:dark;--bg:#0f0f12;--card:#1a1a20;--line:#2c2c35;--txt:#f4f4f5;--mut:#a1a1aa;--red:#ff0033;--ok:#34d399;--warn:#fbbf24;--err:#fb7185}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 80% -10%,#3b0a16,transparent),var(--bg);color:var(--txt)}
+.wrap{max-width:1060px;margin:auto;padding:36px 20px 60px}h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}.sub{color:var(--mut);line-height:1.7;max-width:720px}
+.badge{display:inline-block;background:var(--red);padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}label{font-weight:700;display:block;margin:14px 0 6px}label:first-child{margin-top:0}
+textarea,input{width:100%;background:#111116;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.6 ui-monospace,Menlo,monospace}textarea{min-height:150px;resize:vertical}
+button{background:var(--red);color:#fff;border:0;border-radius:999px;padding:11px 18px;font-weight:700;cursor:pointer;margin:14px 8px 0 0}button.ghost{background:#26262f}
+.score{font-size:52px;font-weight:800}.issue{border-left:4px solid var(--warn);padding:10px 12px;margin:10px 0;background:#111116;border-radius:0 10px 10px 0;line-height:1.6}.issue.error{border-color:var(--err)}.issue.ok{border-color:var(--ok)}
+small{color:var(--mut)}pre{white-space:pre-wrap;background:#111116;border:1px solid var(--line);border-radius:12px;padding:14px;line-height:1.7}
+</style></head><body><div class="wrap">
+<span class="badge">upload-preflight · 无需安装 · 完全离线运行</span>
+<h1>章节为什么没显示？<br>发布前 30 秒查出来。</h1>
+<p class="sub">把标题和简介（或章节列表）粘进来，立刻检查 YouTube 最容易“静默失效”的规则：首个时间戳必须是 00:00、至少 3 个章节、每章至少 10 秒。所有计算都在你的浏览器里完成，不上传任何内容。</p>
+<div class="grid">
+<section class="card">
+<label>视频标题</label><input id="title" value="我用 30 秒检查了章节，结果全错了！！！">
+<label>简介 / 章节列表</label><textarea id="desc">0:01 开场
+0:08 正式开始
+1:22 收集观众问题
+3:16 写简介的时机
+5:18 字幕为什么重要</textarea>
+<button onclick="run()">开始检查</button>
+<button class="ghost" onclick="sample()">换一个正确示例</button>
+</section>
+<section class="card"><div class="score" id="score">—</div><small id="summary">点“开始检查”查看结果</small><div id="issues"></div>
+<label>修复后的章节（可直接粘回简介）</label><pre id="fixed">—</pre>
+<button class="ghost" id="copyBtn" onclick="copyFixed()">复制修复版</button></section>
+</div>
+<p><small>这是开源命令行工具的浏览器试用版：完整版还能检查字幕可读性、标签和封面，并生成上传包。试用版不收集数据。完整版开源在 <a href="https://github.com/qunzengtools/upload-preflight" style="color:var(--mut)">GitHub</a>。</small></p>
+</div><script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parseChapters(text){const out=[];for(const line of text.split(/\n/)){const m=line.match(/^\s*(?:(\d+):)?([0-5]?\d):([0-5]\d)\s*[-–—:|]?\s*(.+)$/);if(m&&m[4].trim())out.push({start:(+m[1]||0)*3600+(+m[2])*60+(+m[3]),title:m[4].trim()});}return out;}
+function fmt(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;const mm=h?String(m).padStart(2,'0'):String(m).padStart(2,'0');return (h?h+':':'')+mm+':'+String(x).padStart(2,'0');}
+function fixChapters(ch){let a=[...ch].sort((x,y)=>x.start-y.start).filter((c,i,arr)=>i===0||Math.abs(c.start-arr[i-1].start)>=0.5);if(!a.length)return[];a[0]={...a[0],start:0};const r=[];for(const c of a){if(r.length&&c.start-r[r.length-1].start<10)r[r.length-1]={start:r[r.length-1].start,title:c.title};else r.push({...c});}r[0].start=0;return r;}
+function run(){const issues=[];const title=$('title').value.trim();const ch=parseChapters($('desc').value);
+ if(!title)issues.push(['error','标题为空。']); else if(title.length>100)issues.push(['error',`标题 ${title.length} 字，超过 YouTube 的 100 字上限。`]);
+ if((title.match(/[!！]/g)||[]).length>=3)issues.push(['warning','标题里感叹号偏多，容易显得夸张；保留 1 个通常就够了。']);
+ if(!ch.length)issues.push(['warning','没找到章节。长视频建议至少加 3 个从 00:00 开始的章节。']);
+ else{
+  if(ch[0].start!==0)issues.push(['error',`首个章节是 ${fmt(ch[0].start)}，不是 00:00——YouTube 会整组忽略章节，而且不告诉你原因。`]);
+  if(ch.length<3)issues.push(['error',`只有 ${ch.length} 个章节，YouTube 至少需要 3 个。`]);
+  for(let i=1;i<ch.length;i++){if(ch[i].start<=ch[i-1].start)issues.push(['error',`「${ch[i].title}」的时间没有排在上一章之后。`]);else if(ch[i].start-ch[i-1].start<10)issues.push(['error',`「${ch[i-1].title}」只有 ${ch[i].start-ch[i-1].start} 秒，少于最低 10 秒。`]);}
+ }
+ const errors=issues.filter(i=>i[0]==='error').length,warns=issues.length-errors;
+ const score=Math.max(0,100-errors*25-warns*10);
+ $('score').textContent=score+' 分';$('score').style.color=errors?'var(--err)':warns?'var(--warn)':'var(--ok)';
+ $('summary').textContent=errors?`发现 ${errors} 个会导致失效的问题，修复版在下方。`:warns?'没有硬伤，有几个小提醒。':'全部通过，可以发布。';
+ $('issues').innerHTML=issues.length?issues.map(i=>`<div class="issue ${i[0]}">${i[0]==='error'?'✕':'!'} ${esc(i[1])}</div>`).join(''):'<div class="issue ok">✓ 章节和标题检查全部通过。</div>';
+ const fixed=fixChapters(ch);$('fixed').textContent=fixed.length?fixed.map(c=>fmt(c.start)+' '+c.title).join('\n'):'（没有可修复的章节）';
+}
+function sample(){$('title').value='发布前 30 秒：检查章节、字幕和标题';$('desc').value='00:00 开场\n01:22 收集观众问题\n03:16 写简介的时机\n05:18 字幕为什么重要';run();}
+async function copyFixed(){try{await navigator.clipboard.writeText($('fixed').textContent);$('copyBtn').textContent='已复制 ✓';}catch(e){$('copyBtn').textContent='复制失败，请手动选择';}setTimeout(()=>$('copyBtn').textContent='复制修复版',2000);}
+run();
+</script></body></html>
